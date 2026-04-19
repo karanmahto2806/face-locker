@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Generate Token | Face Locker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h2>🔑 Generate Access Token</h2>
+        <div class="card">
+            <label>Select Nominee:</label>
+            <select id="nomineeSelect">
+                <option value="">Loading nominees...</option>
+            </select>
+            <div class="video-container">
+                <video id="video" width="400" height="300" autoplay></video>
+            </div>
+            <button id="genBtn">Verify Owner Face & Generate Token</button>
+            <div id="tokenResult" class="token-box"></div>
+        </div>
+        <div class="nav-links"><a href="/">🏠 Home</a></div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const genBtn = document.getElementById('genBtn');
+        const nomineeSelect = document.getElementById('nomineeSelect');
+        const tokenDiv = document.getElementById('tokenResult');
+
+        async function loadNominees() {
+            const res = await fetch('/get_nominees');
+            const nominees = await res.json();
+            nomineeSelect.innerHTML = '';
+            if(nominees.length === 0) nomineeSelect.innerHTML = '<option>No nominees</option>';
+            else nominees.forEach(n => {
+                let opt = document.createElement('option');
+                opt.value = n.id;
+                opt.textContent = `${n.name} (ID: ${n.id})`;
+                nomineeSelect.appendChild(opt);
+            });
+        }
+
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => video.srcObject = stream)
+            .catch(err => tokenDiv.innerText = 'Webcam error');
+
+        genBtn.addEventListener('click', async () => {
+            const nomineeId = nomineeSelect.value;
+            if(!nomineeId) { tokenDiv.innerText = 'Select a nominee'; return; }
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg'));
+            const fd = new FormData();
+            fd.append('image', blob);
+            fd.append('nominee_id', nomineeId);
+            const res = await fetch('/generate_token', { method: 'POST', body: fd });
+            const data = await res.json();
+            if(data.token) {
+                tokenDiv.innerHTML = `<span class="status-success">✅ Token generated!</span><br>
+                                      Token: <strong>${data.token}</strong><br>
+                                      Expires: ${new Date(data.expiry).toLocaleString()}`;
+            } else {
+                tokenDiv.innerHTML = `<span class="status-error">❌ ${data.error}</span>`;
+            }
+        });
+        loadNominees();
+    </script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Locker | Secure Access</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Face Recognition Locker System</h1>
+        <div class="card">
+            <h2>Real‑time Verification</h2>
+            <div class="video-container">
+                <video id="video" width="640" height="480" autoplay muted></video>
+            </div>
+            <div style="margin-top: 20px;">
+                <button id="captureBtn">Verify Identity</button>
+            </div>
+            <div id="status" class="status-box"></div>
+        </div>
+        <div class="nav-links">
+            <a href="/register">📝 Register New Face</a>
+            <a href="/token_gen">🔑 Generate Token (Owner)</a>
+            <a href="/admin">⚙️ Admin Panel</a>
+            <a href="/logs">📜 Access Logs</a>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const captureBtn = document.getElementById('captureBtn');
+        const statusDiv = document.getElementById('status');
+
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => { video.srcObject = stream; })
+            .catch(err => { statusDiv.innerHTML = '<span class="status-error">Webcam error: ' + err + '</span>'; });
+
+        captureBtn.addEventListener('click', async () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg'));
+            const formData = new FormData();
+            formData.append('image', blob, 'frame.jpg');
+            let token = prompt("If you are a nominee, enter your token. Otherwise leave empty:");
+            if (token) formData.append('token_code', token);
+
+            const response = await fetch('/verify', { method: 'POST', body: formData });
+            const result = await response.json();
+            if (result.access) {
+                statusDiv.innerHTML = `<span class="status-success">✅ Access GRANTED for ${result.name} (${result.role})</span>`;
+                alert("🔓 Locker UNLOCKED! Welcome " + result.name);
+            } else {
+                statusDiv.innerHTML = `<span class="status-error">❌ Access DENIED: ${result.reason}</span>`;
+            }
+        });
+    </script>
+</body>
+</html>

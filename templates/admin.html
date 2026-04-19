@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container" style="max-width: 500px;">
+        <h2>Admin Authentication</h2>
+        <div class="card">
+            <form method="post">
+                <input type="password" name="password" placeholder="Enter admin password" required>
+                <button type="submit">Login</button>
+            </form>
+            {% if error %}<p class="status-error">{{ error }}</p>{% endif %}
+        </div>
+        <div class="nav-links"><a href="/">Back to Home</a></div>
+    </div>
+</body>
+</html>

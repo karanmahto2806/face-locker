@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Register New Face</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h2>📸 Face Registration</h2>
+        <div class="card">
+            <div class="video-container">
+                <video id="video" width="400" height="300" autoplay></video>
+            </div>
+            <button id="captureBtn">Capture Face</button>
+            <canvas id="canvas" style="display:none;"></canvas>
+            <form id="registerForm" method="post" enctype="multipart/form-data" action="/register">
+                <input type="text" name="name" placeholder="Full Name" required>
+                <select name="role">
+                    <option value="owner">Primary Owner</option>
+                    <option value="nominee">Nominee</option>
+                </select>
+                <input type="file" name="face_image" id="faceImage" style="display:none;">
+                <button type="submit">Register User</button>
+            </form>
+            <div id="msg"></div>
+        </div>
+        <div class="nav-links">
+            <a href="/">🏠 Back to Home</a>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const captureBtn = document.getElementById('captureBtn');
+        const canvas = document.getElementById('canvas');
+        const fileInput = document.getElementById('faceImage');
+        const form = document.getElementById('registerForm');
+        const msg = document.getElementById('msg');
+
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => { video.srcObject = stream; })
+            .catch(err => { msg.innerHTML = '<span class="status-error">Webcam error: ' + err + '</span>'; });
+
+        captureBtn.addEventListener('click', () => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(blob => {
+                const file = new File([blob], "face.jpg", { type: "image/jpeg" });
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                fileInput.files = dataTransfer.files;
+                msg.innerHTML = '<span class="status-success">Face captured! Submit the form.</span>';
+            }, 'image/jpeg');
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(form);
+            const response = await fetch('/register', { method: 'POST', body: formData });
+            const result = await response.json();
+            if (result.success) {
+                msg.innerHTML = '<span class="status-success">✅ ' + result.message + '</span>';
+                form.reset();
+                fileInput.value = '';
+            } else {
+                msg.innerHTML = '<span class="status-error">❌ Error: ' + result.error + '</span>';
+            }
+        });
+    </script>
+</body>
+</html>

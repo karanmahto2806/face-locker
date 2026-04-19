@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h2>Admin Control Panel</h2>
+        <div class="card">
+            <p><strong>Owner deceased:</strong> {{ owner_deceased }}</p>
+            <form method="post" action="/admin/set_deceased" style="display:inline;">
+                <button type="submit">Mark Owner as Deceased</button>
+            </form>
+            <form method="post" action="/admin/reset_system" style="display:inline;">
+                <button type="submit" onclick="return confirm('Reset all data?')">Reset System</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Registered Users</h3>
+            <table>
+                <thead><tr><th>ID</th><th>Name</th><th>Role</th><th>Active</th><th>Created</th></tr></thead>
+                <tbody>
+                {% for u in users %}
+                <tr><td>{{ u.id }}</td><td>{{ u.name }}</td><td>{{ u.role }}</td><td>{{ u.is_active }}</td><td>{{ u.created_at }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3>Recent Logs</h3>
+            <table>
+                <thead><tr><th>Time</th><th>User ID</th><th>Action</th><th>Success</th><th>Details</th></tr></thead>
+                <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td>{{ log.timestamp }}</td><td>{{ log.user_id }}</td><td>{{ log.action }}</td>
+                    <td>{% if log.success %}✅{% else %}❌{% endif %}</td>
+                    <td>{{ log.details }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="nav-links"><a href="/">Home</a> <a href="/admin">Logout</a></div>
+    </div>
+</body>
+</html>
